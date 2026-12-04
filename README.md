@@ -29,6 +29,8 @@ Each year/language I have a goal in mind
 
 2025: Keep up with tradition and practice python
 
+2026: Same thing! I love this a lot and it's a tradition to me, plus with all of the AI it's good to do some coding by hand lol
+
 To get millisecond-time,
 
 ```
