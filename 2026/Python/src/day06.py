@@ -91,8 +91,6 @@ def main(input):
         return x + 1j*y # using imag for vec math
 
     positions = {n: get_pos(n) for n in (1,2,3,answer_node)}
-    print(f"{positions=}, {corners=}")
-    print(f"{transform_coords=}")
 
     # OK I THINK THIS IS THE RIGHT SOLUTION AND I HAVE THAT DAWG IN ME (linalg)
     # transformation matrix is something like
@@ -106,27 +104,34 @@ def main(input):
     def get_xy(i:complex):
         return map(int, (i.real, i.imag))
 
+
+    old_vec = []
+    new_vec = []
+    for a,b in ((1,2), (1,3)):
+        old_vec.append(positions[b]-positions[a])
+        new_vec.append(transform_coords[b]-transform_coords[a])
+
     # I could do the math, OORRRRR throw it into a sat solver lmao
     eqs = []
     a,b,c,d = symbols('a,b,c,d')
-    for n in (1,2,3):
-        x,y = get_xy(positions[n])
-        i,j = get_xy(transform_coords[n])
-        print(f"{x}a + {y}b = {i}")
-        print(f"{x}c + {y}d = {j}")
+    for v1,v2 in zip(old_vec, new_vec):
+        x,y = get_xy(v1)
+        i,j = get_xy(v2)
+        # print(f"{x}a + {y}b = {i}")
+        # print(f"{x}c + {y}d = {j}")
         eqs.append(Eq(x*a + y*b, i))
         eqs.append(Eq(x*c + y*d, j))
+    # print(eqs)
     
     sol = solve(eqs, (a,b,c,d))
-    print(sol)
 
-    x,y = get_xy(positions[answer_node])
-    ans = [
-        x*sol[a] + y*sol[b],
-        x*sol[c] + y*sol[d],
-    ]
-    print(ans)
-    return p1, None
+    x,y = get_xy(positions[answer_node] - positions[1])
+    vec_1_t = complex(x*sol[a] + y*sol[b], x*sol[c] + y*sol[d])
+    
+    target_coord = vec_1_t+transform_coords[1]
+    tx,ty = get_xy(target_coord)
+
+    return p1, f"{tx},{ty}"
 
     # ---- failed sols ---- 
 
