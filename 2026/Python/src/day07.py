@@ -1,3 +1,173 @@
+from collections import defaultdict
 def main(input):
+    # Kinda making a sat solver, or a (not necessarily DA)G
+    class Loc:
+        indent = 0
+        def __init__(self):
+            self.eqs = []
+            # eqs can take the form of 
+            # offset a, V
+            # edge b, c (solve for a)
+            # middle a, c (solve for b)
+            self.pos = None
+            self.name = None
 
-    return None
+        def registerEq(self, cmd, *args):
+            self.eqs.append((cmd,*args))
+
+        def solve(self, seen = None):
+            seen = seen or set()
+            seen = seen | {self.name} # be careful not to pass same object
+
+            print(" "*Loc.indent+f"Trying to solve for {self.name}")
+            Loc.indent+=1
+            if self.pos is not None:
+                print(" "*Loc.indent+f"{self.name}={self.pos}")
+                Loc.indent-=1
+                return self.pos
+            for cmd, a, b in self.eqs:
+                if a in seen or b in seen: continue
+                if cmd == 'offset':
+                    if G[a].solve(seen) is not None:
+                        print(" "*Loc.indent+f"{self.name}={a}+{b}")
+                        self.pos = G[a].solve(seen) + b
+                elif cmd == 'middle':
+                    if G[a].solve(seen) is not None and G[b].solve(seen) is not None:
+                        print(" "*Loc.indent+f"{self.name}= middle {a} and {b}")
+                        self.pos = (G[a].solve(seen) + G[b].solve(seen))/2
+                elif cmd == 'edge':
+                    if G[a].solve(seen) is not None and G[b].solve(seen) is not None:
+                        print(" "*Loc.indent+f"{self.name}= edge from {b}->{a}")
+                        self.pos = (G[a].solve(seen)*2 - G[b].solve(seen))
+
+                if self.pos is not None: return self.pos
+            print(" "*Loc.indent+"No equation worked for",self.name)
+            Loc.indent-=1
+            return None # no eq worked
+
+        def __repr__(self):
+            return f"<{self.pos or [' '.join(map(str,eq)) for eq in self.eqs]}>"
+
+    G = defaultdict(Loc)
+    edges = defaultdict(set)
+    middles = defaultdict(set)
+
+    for l in input.splitlines():
+        lhs, _, *rhs = l.split()
+        if rhs[0] == 'at':
+            G[lhs].pos = eval(f"complex({rhs[1]})")
+        elif rhs[1] == 'from':
+            x,y = map(int,rhs[0].split(','))
+            dx = x + 1j*y
+            a,b = lhs, rhs[2]
+            G[a].registerEq("offset", b, dx)
+            G[b].registerEq("offset", a, -dx)
+        else:
+            _,a,_,c = rhs
+            b = lhs
+            G[b].registerEq("middle", a, c)
+            G[a].registerEq("edge", b, c)
+            G[c].registerEq("edge", b, a)
+
+            middles[frozenset((a,c))].add(b)
+            edges[(a,b)].add(c)
+            edges[(c,b)].add(a)
+    for eqs in middles.values():
+        for a in eqs:
+            for b in eqs:
+                if a != b:
+                    G[a].registerEq("offset", b, 0)
+    for eqs in edges.values():
+        for a in eqs:
+            for b in eqs:
+                if a != b:
+                    G[a].registerEq("offset", b, 0)
+    for k,n in G.items():
+        n.name = k
+
+    # print(G)
+    def tostr(c):
+        return ",".join(map(str,map(int,(c.real, c.imag))))
+    print(G['X'].solve())
+    # return tostr(G['SHOVEL'].solve(us='SHOVEL')), tostr(G['X'].solve(us='X'))
+
+
+    # class Eq:
+    #     var_eqs = defaultdict(list)
+    #     solved_vars = {} # Holds all already solved vars
+    #     def __init__(self, line):
+    #         self.vars = []
+    #         self.vals = []
+    #         lhs, _, *rhs = line.split()
+
+    #         # if we have an assignment, hardcoded expression
+    #         if rhs[0] == 'at':
+    #             self.vars = [lhs]
+    #             Eq.solved_vars[lhs] = complex(*map(int,rhs[1].split(',')))
+    #         elif rhs[0] == 'between':
+    #             self.deps+=[rhs[1],rhs[3]]
+
+    #         for v in self.vars:
+    #             Eq.var_eqs[v].append(self)
+
+    #     def solve(self, var):
+    #         if var in Eq.solved_vars: # If we've already solved it, call it a day
+    #             return Eq.solved_vars[var]
+            
+            
+
+    # class Node:
+    #     G = {}
+    #     def __init__(self, line):
+    #         self.name, _, *rhs = line.split()
+    #         self.pos = None
+    #         self.rel = None
+    #         self.deps = []
+
+    #         if rhs[0] == 'at':
+    #             self.pos = complex(*map(int,rhs[1].split(',')))
+    #         elif rhs[0] == 'between':
+    #             self.deps+=[rhs[1],rhs[3]]
+    #         else:
+    #             self.rel = complex(*map(int,rhs[0].split(',')))
+    #             self.deps.append(rhs[2])
+            
+    #         Node.G[self.name] = self
+
+
+    #     def __repr__(self):
+    #         return "<"+self.name+">"
+
+    #     def getPosLoud(self, indent = 0):
+    #         if self.pos:
+    #             print(" "*indent, self.name,"already knew value")
+    #             return self.pos
+    #         if len(self.deps) == 1:
+    #             print(" "*indent, self.name,"getting value from",self.deps[0])
+    #             self.pos = Node.G[self.deps[0]].getPosLoud(indent+1) + self.rel
+    #         else:
+    #             print(" "*indent, self.name,"getting value from middle of",self.deps[0], "and", self.deps[1])
+    #             self.pos = sum(Node.G[n].getPosLoud(indent+1) for n in self.deps) / 2
+    #         return self.pos
+
+    #     def getPos(self):
+    #         if self.pos:
+    #             return self.pos
+    #         if len(self.deps) == 1:
+    #             self.pos = Node.G[self.deps[0]].getPos() + self.rel
+    #         else:
+    #             self.pos = sum(Node.G[n].getPos() for n in self.deps) / 2
+    #         return self.pos
+    #     def getPosStr(self):
+    #         pos = self.getPos()
+    #         x = int(pos.real)
+    #         y = int(pos.imag)
+    #         return f"{x},{y}"
+
+
+    # for l in input.splitlines():
+    #     Node(l)
+
+    # print(Node.G['X'].getPosLoud())
+    
+    # return Node.G['SHOVEL'].getPosStr(), None#Node.G['X'].getPosStr()
