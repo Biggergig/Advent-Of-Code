@@ -11,15 +11,16 @@ def main(input):
             # middle a, c (solve for b)
             self.pos = None
             self.name = None
+            self.alias = []
 
         def registerEq(self, cmd, *args):
             self.eqs.append((cmd,*args))
 
         def solve(self, seen = None):
             seen = seen or set()
-            seen = seen | {self.name} # be careful not to pass same object
+            seen = seen | set(self.alias) # be careful not to pass same object
 
-            print(" "*Loc.indent+f"Trying to solve for {self.name}")
+            print(" "*Loc.indent+f"Trying to solve for {self.name} ({len(self.eqs)} eqs)")
             Loc.indent+=1
             if self.pos is not None:
                 print(" "*Loc.indent+f"{self.name}={self.pos}")
@@ -39,6 +40,9 @@ def main(input):
                     if G[a].solve(seen) is not None and G[b].solve(seen) is not None:
                         print(" "*Loc.indent+f"{self.name}= edge from {b}->{a}")
                         self.pos = (G[a].solve(seen)*2 - G[b].solve(seen))
+                elif cmd == "equals":
+                    self.pos = a
+                    print(" "*Loc.indent+f"{self.name} is at {self.pos}")
 
                 if self.pos is not None: return self.pos
             print(" "*Loc.indent+"No equation worked for",self.name)
@@ -53,9 +57,11 @@ def main(input):
     middles = defaultdict(set)
 
     for l in input.splitlines():
+        rhs: list[str]
+        lhs: str
         lhs, _, *rhs = l.split()
         if rhs[0] == 'at':
-            G[lhs].pos = eval(f"complex({rhs[1]})")
+            G[lhs].registerEq("equals",eval(f"complex({rhs[1]})"),None)
         elif rhs[1] == 'from':
             x,y = map(int,rhs[0].split(','))
             dx = x + 1j*y
@@ -72,23 +78,47 @@ def main(input):
             middles[frozenset((a,c))].add(b)
             edges[(a,b)].add(c)
             edges[(c,b)].add(a)
-    for eqs in middles.values():
-        for a in eqs:
-            for b in eqs:
-                if a != b:
-                    G[a].registerEq("offset", b, 0)
-    for eqs in edges.values():
-        for a in eqs:
-            for b in eqs:
-                if a != b:
-                    G[a].registerEq("offset", b, 0)
-    for k,n in G.items():
-        n.name = k
 
-    # print(G)
+    for k,n in G.items(): # Name them all
+        n.name = k
+        n.alias = [k]
+
+    for eqs in middles.values():
+        if len(eqs)<=1: continue
+        eqs = [G[v] for v in eqs]
+        true_node = eqs[0]
+        # print('consolidating into',true_node.name, true_node)
+        for dup in eqs[1:]:
+            # print("taking from",dup.name,"with eqs",dup.eqs)
+            true_node.eqs.extend(dup.eqs)
+            true_node.alias.append(dup.name)
+        # print(true_node, "after combining all")
+        
+        for n in eqs:
+            G[n.name] = true_node # make them all point at the same node
+
+    for eqs in edges.values():
+        if len(eqs)<=1: continue
+        eqs = [G[v] for v in eqs]
+        true_node = eqs[0]
+        # print('consolidating into',true_node.name, true_node)
+        for dup in eqs[1:]:
+            # print("taking from",dup.name,"with eqs",dup.eqs)
+            true_node.eqs.extend(dup.eqs)
+            true_node.alias.append(dup.name)
+        # print(true_node, "after combining all")
+        
+        for n in eqs:
+            G[n.name] = true_node # make them all point at the same node
+
     def tostr(c):
         return ",".join(map(str,map(int,(c.real, c.imag))))
     print(G['X'].solve())
+    for n in set(G.values()):
+        if len(n.alias)>1:
+            print(n.alias)
+
+    # print(G['X'])
     # return tostr(G['SHOVEL'].solve(us='SHOVEL')), tostr(G['X'].solve(us='X'))
 
 
