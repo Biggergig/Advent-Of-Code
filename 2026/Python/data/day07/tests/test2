@@ -1,0 +1,12 @@
+a is at 10606,13707
+b is +17,-161 from a
+c is between a and b
+SHOVEL is at 0,0
+X is +1,+1 from A
+A is +1,+1 from B
+B is between C and D
+B2 is between C and D
+C is between B2 and E
+D is between B2 and F
+B3 is between E and F
+B3 is at 3,3

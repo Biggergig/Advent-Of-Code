@@ -19,33 +19,37 @@ def main(input):
         def solve(self, seen = None):
             seen = seen or set()
             seen = seen | set(self.alias) # be careful not to pass same object
+            def debug(*args, **kwargs):
+                print(" "*Loc.indent,end='')
+                print(*args,**kwargs)
 
-            print(" "*Loc.indent+f"Trying to solve for {self.name} ({len(self.eqs)} eqs)")
+            debug(f"Trying to solve for {self.name} ({len(self.eqs)} eqs)")
             Loc.indent+=1
             if self.pos is not None:
-                print(" "*Loc.indent+f"{self.name}={self.pos}")
+                debug(f"{self.name}={self.pos}")
                 Loc.indent-=1
                 return self.pos
-            for cmd, a, b in self.eqs:
+            for i,(cmd, a, b) in enumerate(self.eqs):
                 if a in seen or b in seen: continue
+                debug(f"using {self.name} eq {i}: {cmd} {a} {b}")
                 if cmd == 'offset':
                     if G[a].solve(seen) is not None:
-                        print(" "*Loc.indent+f"{self.name}={a}+{b}")
+                        debug(f"{self.name}={a}+{b}")
                         self.pos = G[a].solve(seen) + b
                 elif cmd == 'middle':
                     if G[a].solve(seen) is not None and G[b].solve(seen) is not None:
-                        print(" "*Loc.indent+f"{self.name}= middle {a} and {b}")
+                        debug(f"{self.name}= middle {a} and {b}")
                         self.pos = (G[a].solve(seen) + G[b].solve(seen))/2
                 elif cmd == 'edge':
                     if G[a].solve(seen) is not None and G[b].solve(seen) is not None:
-                        print(" "*Loc.indent+f"{self.name}= edge from {b}->{a}")
+                        debug(f"{self.name}= edge from {b}->{a}")
                         self.pos = (G[a].solve(seen)*2 - G[b].solve(seen))
                 elif cmd == "equals":
                     self.pos = a
-                    print(" "*Loc.indent+f"{self.name} is at {self.pos}")
+                    debug(f"{self.name} is at {self.pos}")
 
                 if self.pos is not None: return self.pos
-            print(" "*Loc.indent+"No equation worked for",self.name)
+            debug("No equation worked for",self.name)
             Loc.indent-=1
             return None # no eq worked
 
@@ -93,6 +97,7 @@ def main(input):
             true_node.eqs.extend(dup.eqs)
             true_node.alias.append(dup.name)
         # print(true_node, "after combining all")
+        true_node.name = min(true_node.alias)+"*"
         
         for n in eqs:
             G[n.name] = true_node # make them all point at the same node
@@ -114,9 +119,10 @@ def main(input):
     def tostr(c):
         return ",".join(map(str,map(int,(c.real, c.imag))))
     print(G['X'].solve())
+    print("Equal sets:")
     for n in set(G.values()):
         if len(n.alias)>1:
-            print(n.alias)
+            print(n.name, n.alias)
 
     # print(G['X'])
     # return tostr(G['SHOVEL'].solve(us='SHOVEL')), tostr(G['X'].solve(us='X'))

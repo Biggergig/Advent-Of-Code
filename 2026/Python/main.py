@@ -63,7 +63,7 @@ def printDay(intro, results, elapsed):
 
 def runTests(day):
     test_paths = os.listdir(f"data/day{day:02d}/tests")
-    for test_path in test_paths:
+    for test_path in sorted(test_paths):
         printDay(
             f"Test {test_path}:", *runDay(day, f"data/day{day:02d}/tests/" + test_path)
         )
