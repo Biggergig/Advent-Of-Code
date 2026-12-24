@@ -1,4 +1,5 @@
 from collections import defaultdict
+from itertools import combinations
 def main(input):
     # Kinda making a sat solver, or a (not necessarily DA)G
     class Loc:
@@ -55,6 +56,8 @@ def main(input):
 
         def __repr__(self):
             return f"<{self.pos or [' '.join(map(str,eq)) for eq in self.eqs]}>"
+        def __str__(self):
+            return self.name or "N/A"
 
     G = defaultdict(Loc)
     edges = defaultdict(set)
@@ -115,14 +118,38 @@ def main(input):
         
         for n in eqs:
             G[n.name] = true_node # make them all point at the same node
+    def realname(name): return G[name].name
+    print("---transitive---")
+    for n in G.values():
+        middles = [[realname(eq[1]),realname(eq[2])] for eq in n.eqs if eq[0] == 'middle']
+        edges = [[realname(eq[1]),realname(eq[2])] for eq in n.eqs if eq[0] == 'edge']
+        for m1,m2 in middles:
+            for a1, a2 in edges:
+                for b1, b2 in edges:
+                    if (a1,a2) == (b1,b2): continue
+                    if a1 == m1 and b1 == m2:
+                        print("middle is also",a2,b2)
+                        n.registerEq("middle",a2,b2)
+                    if a2 == m1 and b2 == m2:
+                        print("middle is also",a1,b1)
+                        n.registerEq("middle",a1,b1)
+        print(n, middles, edges)
+    print('----')
 
     def tostr(c):
         return ",".join(map(str,map(int,(c.real, c.imag))))
-    print(G['X'].solve())
-    print("Equal sets:")
+    xpos = G['X'].solve()
+    print("X pos:",xpos)
+    print()
+    print("Nodes:")
     for n in set(G.values()):
         if len(n.alias)>1:
-            print(n.name, n.alias)
+            print(n.name, n.alias, n.eqs)
+        else:
+            print(n.name, n.eqs)
+    print()
+    return xpos, None
+    # maybe something with colinear groups to reduce search space?
 
     # print(G['X'])
     # return tostr(G['SHOVEL'].solve(us='SHOVEL')), tostr(G['X'].solve(us='X'))

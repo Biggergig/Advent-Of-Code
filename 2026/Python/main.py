@@ -64,6 +64,7 @@ def printDay(intro, results, elapsed):
 def runTests(day):
     test_paths = os.listdir(f"data/day{day:02d}/tests")
     for test_path in sorted(test_paths):
+        if test_path.startswith("_"): continue
         printDay(
             f"Test {test_path}:", *runDay(day, f"data/day{day:02d}/tests/" + test_path)
         )
